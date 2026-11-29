@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Calculator, Plus, Check, MessageSquare, Info, ClipboardList } from 'lucide-react';
 import { BUSINESS_INFO, PRODUCTS, buildWhatsAppUrl } from '../data/businessData';
+import { MEDIA_ASSETS } from '../data/mediaAssets';
 import { useLanguage } from '../context/LanguageContext';
 import { useParchi } from '../context/ParchiContext';
 
@@ -14,14 +15,13 @@ export function EstimatorPage() {
 
   const [stage, setStage] = useState<WorkStage>('slab');
   const [areaSqFt, setAreaSqFt] = useState<number>(1000);
-  const [cementBrandId, setCementBrandId] = useState<'wonder-cement' | 'ultratech-cement'>(
-    'wonder-cement'
-  );
+  const [cementBrandId, setCementBrandId] = useState<
+    'wonder-cement' | 'ultratech-cement' | 'portland-cement' | 'slag-cement'
+  >('wonder-cement');
   const [addedFeedback, setAddedFeedback] = useState(false);
 
   const safeArea = Math.max(50, Math.min(100000, Number.isFinite(areaSqFt) ? areaSqFt : 1000));
 
-  // Standard civil-engineering reference thumb rules (physical quantities only, zero prices)
   const estimate = useMemo(() => {
     const cementProduct = PRODUCTS.find((p) => p.id === cementBrandId) ?? PRODUCTS[0];
     const rodsProduct = PRODUCTS.find((p) => p.id === 'iron-rods')!;
@@ -104,14 +104,14 @@ export function EstimatorPage() {
   return (
     <div className="bg-canvas pb-16">
       <section className="bg-surface border-b border-line-subtle py-10 sm:py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-red">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-8 space-y-2.5">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-red">
               <Calculator className="w-4 h-4" aria-hidden="true" />
               <span>
                 {lang === 'hi'
                   ? 'सिविल मटेरियल क्वांटिटी प्लानर'
-                  : 'Zero-Price Material Quantity Planner'}
+                  : 'Zero-Price Civil Quantity Planner'}
               </span>
             </div>
             <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink">
@@ -119,63 +119,81 @@ export function EstimatorPage() {
                 ? 'निर्माण सामग्री मात्रा एस्टिमेटर'
                 : 'Construction Quantity Estimator'}
             </h1>
-            <p className="text-sm sm:text-base text-ink-secondary">
+            <p className="text-sm sm:text-base text-ink-secondary max-w-2xl">
               {lang === 'hi'
-                ? 'छत ढलाई, चिनाई, प्लास्टर या फर्श बेस के क्षेत्रफल (Sq.Ft) के अनुसार आवश्यक सामग्री की अनुमानित मात्रा देखें और सीधे पर्ची में जोड़ें।'
-                : 'Estimate approximate physical quantities by area (Sq.Ft) for RCC slab, brickwork, plaster, or PCC base — and add directly to your Requirement Slip.'}
+                ? 'निर्माण चरण, सीमेंट ब्रांड और क्षेत्रफल (Sq.Ft) चुनकर आवश्यक सामग्री की अनुमानित भौतिक मात्रा देखें।'
+                : 'Select your construction stage, preferred cement option, and area (Sq.Ft) to calculate standard physical material quantities.'}
             </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="h-10 px-4 rounded-md border border-line-strong hover:bg-muted bg-canvas text-ink font-semibold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
+              >
+                <ClipboardList className="w-4 h-4 text-brand-red" aria-hidden="true" />
+                <span>
+                  {lang === 'hi' ? 'मटेरियल पर्ची खोलें' : 'Open Requirement Slip'}{' '}
+                  {totalItemsCount > 0 ? `(${totalItemsCount})` : ''}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={openDrawer}
-            className="h-11 px-4 rounded-xl border border-line-strong hover:bg-muted bg-surface text-ink font-semibold text-sm inline-flex items-center gap-2 self-start md:self-auto cursor-pointer"
-          >
-            <ClipboardList className="w-4 h-4 text-brand-red" aria-hidden="true" />
-            <span>
-              {lang === 'hi' ? 'पर्ची खोलें' : 'Open Slip'}{' '}
-              {totalItemsCount > 0 ? `(${totalItemsCount})` : ''}
-            </span>
-          </button>
+          <div className="lg:col-span-4">
+            <div className="rounded-lg overflow-hidden border border-line-strong aspect-[16/10] bg-muted shadow-card">
+              <img
+                src={MEDIA_ASSETS.sitePlanningDesk}
+                alt="Civil engineering plans and measuring tools"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Controls */}
+        {/* Left Controls With Structured Dropdowns */}
         <div className="lg:col-span-6 ui-card p-6 sm:p-8 space-y-6">
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-              {lang === 'hi' ? '1. निर्माण कार्य चुनें' : '1. Select Construction Stage'}
+          <div>
+            <label
+              htmlFor="estimator-stage-select"
+              className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-2"
+            >
+              {lang === 'hi' ? '1. निर्माण चरण चुनें' : '1. Construction Stage'}
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              {(
-                [
-                  { id: 'slab', en: 'RCC Roof Slab', hi: 'आरसीसी छत (Slab)' },
-                  { id: 'brickwork', en: 'Brick Wall', hi: 'ईंट चिनाई' },
-                  { id: 'plaster', en: 'Wall Plaster', hi: 'दीवार प्लास्टर' },
-                  { id: 'pcc', en: 'PCC Floor Base', hi: 'पीसीसी फर्श बेस' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setStage(item.id)}
-                  className={`h-11 px-3.5 rounded-xl border text-xs sm:text-sm font-semibold text-left transition-colors cursor-pointer ${
-                    stage === item.id
-                      ? 'bg-brand-red border-brand-red text-white'
-                      : 'bg-canvas border-line-subtle hover:bg-muted text-ink'
-                  }`}
-                >
-                  {lang === 'hi' ? item.hi : item.en}
-                </button>
-              ))}
-            </div>
+            <select
+              id="estimator-stage-select"
+              value={stage}
+              onChange={(e) => setStage(e.target.value as WorkStage)}
+              className="corp-field font-semibold"
+            >
+              <option value="slab">
+                {lang === 'hi'
+                  ? 'आरसीसी छत ढलाई (RCC Roof Slab — 5 inch)'
+                  : 'RCC Roof Slab (Standard 5-inch Reference)'}
+              </option>
+              <option value="brickwork">
+                {lang === 'hi'
+                  ? 'ईंट चिनाई कार्य (Brickwork Wall — 9 inch)'
+                  : 'Brickwork Masonry (9-inch Wall Reference)'}
+              </option>
+              <option value="plaster">
+                {lang === 'hi'
+                  ? 'दीवार प्लास्टर (Wall Plaster — 12–15 mm)'
+                  : 'Internal / External Wall Plaster (12–15 mm)'}
+              </option>
+              <option value="pcc">
+                {lang === 'hi'
+                  ? 'पीसीसी फर्श बेस (PCC Floor Base — 4 inch)'
+                  : 'PCC Floor Base (4-inch Reference)'}
+              </option>
+            </select>
           </div>
 
           <div className="space-y-2.5">
             <label
               htmlFor="estimator-area"
-              className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+              className="block text-xs font-bold uppercase tracking-wider text-ink-secondary"
             >
               {lang === 'hi' ? '2. क्षेत्रफल (वर्ग फुट / Sq.Ft)' : '2. Area in Square Feet (Sq.Ft)'}
             </label>
@@ -186,7 +204,7 @@ export function EstimatorPage() {
               max={100000}
               value={areaSqFt}
               onChange={(e) => setAreaSqFt(Number(e.target.value))}
-              className="w-full h-12 px-4 rounded-xl border border-line-strong bg-canvas font-mono font-bold text-lg text-ink tabular-nums"
+              className="corp-field h-12 font-mono font-bold text-lg tabular-nums"
             />
             <div className="flex flex-wrap gap-2">
               {AREA_PRESETS.map((preset) => (
@@ -194,9 +212,9 @@ export function EstimatorPage() {
                   key={preset}
                   type="button"
                   onClick={() => setAreaSqFt(preset)}
-                  className={`h-8 px-3 rounded-lg border font-mono text-xs font-semibold cursor-pointer tabular-nums ${
+                  className={`h-8 px-3 rounded-md border font-mono text-xs font-semibold cursor-pointer tabular-nums ${
                     areaSqFt === preset
-                      ? 'bg-brand-yellowSoft border-brand-yellow text-ink'
+                      ? 'bg-brand-yellowSoft border-amber-400 text-ink'
                       : 'bg-surface border-line-subtle text-ink-secondary hover:text-ink'
                   }`}
                 >
@@ -206,41 +224,39 @@ export function EstimatorPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-              {lang === 'hi' ? '3. अधिकृत सीमेंट ब्रांड चुनें' : '3. Preferred Authorized Cement'}
+          <div>
+            <label
+              htmlFor="estimator-cement-select"
+              className="block text-xs font-bold uppercase tracking-wider text-ink-secondary mb-2"
+            >
+              {lang === 'hi' ? '3. सीमेंट विकल्प चुनें' : '3. Preferred Cement Option (HSN 2523)'}
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setCementBrandId('wonder-cement')}
-                className={`h-11 px-4 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer ${
-                  cementBrandId === 'wonder-cement'
-                    ? 'bg-red-50 border-brand-red text-brand-red'
-                    : 'bg-canvas border-line-subtle text-ink'
-                }`}
-              >
-                Wonder Cement
-              </button>
-              <button
-                type="button"
-                onClick={() => setCementBrandId('ultratech-cement')}
-                className={`h-11 px-4 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer ${
-                  cementBrandId === 'ultratech-cement'
-                    ? 'bg-brand-yellowSoft border-brand-yellow text-ink'
-                    : 'bg-canvas border-line-subtle text-ink'
-                }`}
-              >
-                UltraTech Cement
-              </button>
-            </div>
+            <select
+              id="estimator-cement-select"
+              value={cementBrandId}
+              onChange={(e) =>
+                setCementBrandId(
+                  e.target.value as
+                    | 'wonder-cement'
+                    | 'ultratech-cement'
+                    | 'portland-cement'
+                    | 'slag-cement'
+                )
+              }
+              className="corp-field font-semibold"
+            >
+              <option value="wonder-cement">Wonder Cement (Authorized Dealership)</option>
+              <option value="ultratech-cement">UltraTech Cement (Authorized Dealership)</option>
+              <option value="portland-cement">Portland Cement</option>
+              <option value="slag-cement">Slag Cement</option>
+            </select>
           </div>
         </div>
 
         {/* Right Output */}
         <div className="lg:col-span-6 ui-card p-6 sm:p-8 space-y-6">
           <div className="space-y-1 border-b border-line-subtle pb-4">
-            <span className="font-mono text-xs text-brand-red font-semibold tabular-nums">
+            <span className="font-mono text-xs text-brand-red font-bold tabular-nums">
               {safeArea} Sq.Ft
             </span>
             <h2 className="font-display font-bold text-xl sm:text-2xl text-ink">
@@ -252,7 +268,7 @@ export function EstimatorPage() {
             {estimate.rows.map((row) => (
               <div
                 key={row.product.id}
-                className="p-4 rounded-xl border border-line-subtle bg-canvas flex items-center justify-between gap-4"
+                className="p-4 rounded-md border border-line-subtle bg-canvas flex items-center justify-between gap-4"
               >
                 <div>
                   <div className="font-display font-bold text-base text-ink">
@@ -272,11 +288,11 @@ export function EstimatorPage() {
             ))}
           </div>
 
-          <div className="p-3.5 rounded-xl bg-muted border border-line-subtle flex items-start gap-2.5 text-xs text-ink-secondary">
+          <div className="p-3.5 rounded-md bg-muted border border-line-subtle flex items-start gap-2.5 text-xs text-ink-secondary">
             <Info className="w-4 h-4 text-brand-red shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {lang === 'hi'
-                ? 'नोट: यह मानक सिविल इंजीनियरिंग संदर्भ अनुपात पर आधारित अनुमानित भौतिक मात्रा है। अंतिम मात्रा अपने मिस्त्री / इंजीनियर की साइट ड्राइंग के अनुसार सुनिश्चित करें।'
+                ? 'नोट: यह मानक सिविल इंजीनियरिंग संदर्भ अनुपात पर आधारित अनुमानित भौतिक मात्रा है। अंतिम मात्रा साइट ड्राइंग व इंजीनियर के अनुसार सुनिश्चित करें।'
                 : 'Note: Quantities shown are standard civil reference estimates (zero prices). Confirm exact site requirements with your engineer or mason.'}
             </span>
           </div>
@@ -285,7 +301,7 @@ export function EstimatorPage() {
             <button
               type="button"
               onClick={handleAddEstimateToSlip}
-              className={`h-12 w-full rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+              className={`h-11 w-full rounded-md font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 addedFeedback
                   ? 'bg-emerald-600 text-white'
                   : 'bg-brand-red hover:bg-brand-redHover text-white'
@@ -316,7 +332,7 @@ export function EstimatorPage() {
               href={buildWhatsAppUrl(whatsappSummary())}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-11 w-full rounded-xl bg-brand-yellow hover:bg-brand-yellowDeep text-ink font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              className="h-11 w-full rounded-md bg-brand-yellow hover:bg-brand-yellowDeep text-ink font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
               <MessageSquare className="w-4 h-4" aria-hidden="true" />
               <span>

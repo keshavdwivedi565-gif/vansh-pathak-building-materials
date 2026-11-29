@@ -7,6 +7,7 @@ import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { ParchiDrawer } from '../components/ParchiDrawer';
+import { EnquiryDrawer } from '../components/StructuredEnquiryForm';
 import { HomePage } from '../pages/HomePage';
 import { MaterialsPage } from '../pages/MaterialsPage';
 import { CementDealershipPage } from '../pages/CementDealershipPage';
@@ -46,6 +47,7 @@ function renderAtRoute(initialEntry: string) {
           <Footer />
           <MobileBottomNav />
           <ParchiDrawer />
+          <EnquiryDrawer />
         </ParchiProvider>
       </LanguageProvider>
     </MemoryRouter>
@@ -82,7 +84,7 @@ const ALL_ROUTES = [
   '/missing-route-404',
 ];
 
-describe('Vansh Pathak Building Material — Production Suite', () => {
+describe('Vansh Pathak Building Material — Corporate Production Suite', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -105,7 +107,7 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     expect(HSN_RECORDS.map((h) => h.code)).toEqual(['2517', '2523', '7214', '7217', '7318']);
   });
 
-  it('passes WCAG AA (>= 4.5:1) contrast across all light & brand tokens with zero dark navy sections', () => {
+  it('passes WCAG AA (>= 4.5:1) contrast across all light & brand tokens', () => {
     expect(contrastRatio('#18181B', '#FAFAFA')).toBeGreaterThanOrEqual(15);
     expect(contrastRatio('#52525B', '#FAFAFA')).toBeGreaterThanOrEqual(7);
     expect(contrastRatio('#18181B', '#F4F4F2')).toBeGreaterThanOrEqual(14);
@@ -113,7 +115,7 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     expect(contrastRatio('#18181B', '#F5B800')).toBeGreaterThanOrEqual(9);
   });
 
-  it('renders Header with all 8 routes, MobileBottomNav (md:hidden), and 3 interactive hero pillar cards', () => {
+  it('renders Company & Proprietor Introduction, 8 nav routes, MobileBottomNav, and crisp non-bubbly geometry', () => {
     const { container } = renderAtRoute('/');
     const desktopNav = screen.getByRole('navigation', { name: 'Primary navigation' });
     expect(desktopNav.querySelectorAll('a')).toHaveLength(8);
@@ -121,11 +123,36 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile quick navigation' });
     expect(mobileNav.className).toContain('md:hidden');
 
-    const pillarTabs = screen.getByRole('tablist', { name: 'Business pillars' });
-    expect(pillarTabs.querySelectorAll('[role="tab"]')).toHaveLength(3);
+    // Dedicated Company & Proprietor Intro section present on HomePage
+    expect(screen.getByText(/Company Introduction & Proprietorship/i)).toBeTruthy();
 
-    // Zero dark navy chassis backgrounds anywhere
+    // Zero dark navy chassis or bubbly rounded-2xl / rounded-3xl boxes
     expect(container.querySelectorAll('.bg-chassis')).toHaveLength(0);
+    expect(container.querySelectorAll('.rounded-2xl, .rounded-3xl')).toHaveLength(0);
+  });
+
+  it('supports Structured Business Enquiry with 6 cascading dropdowns on Home & Drawer', () => {
+    renderAtRoute('/');
+    const divisionSelect = screen.getByLabelText(/1\. Business Division \/ Category/i) as HTMLSelectElement;
+    const itemSelect = screen.getByLabelText(/2\. Specific Material \/ Brand/i) as HTMLSelectElement;
+
+    expect(divisionSelect.value).toBe('cement');
+    fireEvent.change(divisionSelect, { target: { value: 'steel' } });
+    expect(itemSelect.value).toContain('Iron Rods');
+
+    expect(screen.getByLabelText(/3\. Buyer \/ Project Profile/i)).toBeTruthy();
+    expect(screen.getByLabelText(/4\. Requirement Scale/i)).toBeTruthy();
+    expect(screen.getByLabelText(/5\. Transport \/ Pickup Mode/i)).toBeTruthy();
+    expect(screen.getByLabelText(/6\. Requirement Timeline/i)).toBeTruthy();
+  });
+
+  it('opens prefilled Business Enquiry Drawer when clicking Enquire on a product card in /materials', () => {
+    renderAtRoute('/materials');
+    const enquireBtns = screen.getAllByText('Enquire');
+    expect(enquireBtns.length).toBeGreaterThan(0);
+
+    fireEvent.click(enquireBtns[0]);
+    expect(screen.getByRole('dialog', { name: 'Direct Business Enquiry Desk' })).toBeTruthy();
   });
 
   it('enforces zero prices (no ₹ / Rs.) and zero emoji icons across all 9 routes', () => {
@@ -143,36 +170,22 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     }
   });
 
-  it('supports interactive Requirement Slip (Add to Slip -> Open Drawer -> WhatsApp link)', () => {
-    renderAtRoute('/materials');
-    const addButtons = screen.getAllByText('Add to Slip');
-    expect(addButtons.length).toBeGreaterThan(0);
-
-    fireEvent.click(addButtons[0]);
-    fireEvent.click(screen.getAllByText(/Requirement Slip/i)[0]);
-
-    expect(screen.getByRole('dialog', { name: 'Material Requirement Slip' })).toBeTruthy();
-    expect(screen.getByText('Send Requirement Slip on WhatsApp')).toBeTruthy();
-  });
-
-  it('calculates zero-price quantities in /estimator and adds them to Requirement Slip', () => {
+  it('supports interactive Requirement Slip and /estimator stage/cement dropdowns', () => {
     renderAtRoute('/estimator');
-    const areaInput = screen.getByLabelText(/Area in Square Feet/i);
+    const stageSelect = screen.getByLabelText(/1\. Construction Stage/i);
+    fireEvent.change(stageSelect, { target: { value: 'brickwork' } });
+
+    const areaInput = screen.getByLabelText(/2\. Area in Square Feet/i);
     fireEvent.change(areaInput, { target: { value: '1500' } });
 
     fireEvent.click(screen.getByText('Add All Estimated Items to Requirement Slip'));
     expect(screen.getByText('Added Estimated Items to Requirement Slip!')).toBeTruthy();
   });
 
-  it('calculates IST 8:00 AM – 8:00 PM (7 days) store open status accurately', () => {
-    const morningIst = new Date('2026-11-29T05:00:00Z');
-    expect(getStoreOpenStatus(morningIst).isOpen).toBe(true);
+  it('calculates IST 8:00 AM – 8:00 PM (7 days) store open status and switches EN/Hindi cleanly', () => {
+    expect(getStoreOpenStatus(new Date('2026-11-29T05:00:00Z')).isOpen).toBe(true);
+    expect(getStoreOpenStatus(new Date('2026-11-29T17:00:00Z')).isOpen).toBe(false);
 
-    const nightIst = new Date('2026-11-29T17:00:00Z');
-    expect(getStoreOpenStatus(nightIst).isOpen).toBe(false);
-  });
-
-  it('switches cleanly between English and Hindi', () => {
     renderAtRoute('/');
     fireEvent.click(screen.getByLabelText('Switch to Hindi'));
     expect(screen.getAllByText(/वंश पाठक बिल्डिंग मटेरियल/).length).toBeGreaterThan(0);

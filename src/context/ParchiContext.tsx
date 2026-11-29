@@ -11,11 +11,20 @@ export interface ParchiItem {
   note?: string;
 }
 
+export interface EnquiryPreset {
+  division?: string;
+  productName?: string;
+}
+
 interface ParchiContextValue {
   items: ParchiItem[];
   drawerOpen: boolean;
   openDrawer: () => void;
   closeDrawer: () => void;
+  enquiryOpen: boolean;
+  enquiryPreset: EnquiryPreset | null;
+  openEnquiry: (preset?: EnquiryPreset) => void;
+  closeEnquiry: () => void;
   addItem: (item: Omit<ParchiItem, 'quantity'> & { quantity?: number }) => void;
   updateQuantity: (id: string, quantity: number) => void;
   updateUnit: (id: string, unit: string) => void;
@@ -41,6 +50,8 @@ export function ParchiProvider({ children }: { children: ReactNode }) {
   });
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquiryPreset, setEnquiryPreset] = useState<EnquiryPreset | null>(null);
 
   useEffect(() => {
     try {
@@ -92,6 +103,11 @@ export function ParchiProvider({ children }: { children: ReactNode }) {
 
   const clearItems = () => setItems([]);
 
+  const openEnquiry = (preset?: EnquiryPreset) => {
+    setEnquiryPreset(preset ?? null);
+    setEnquiryOpen(true);
+  };
+
   return (
     <ParchiContext.Provider
       value={{
@@ -99,6 +115,10 @@ export function ParchiProvider({ children }: { children: ReactNode }) {
         drawerOpen,
         openDrawer: () => setDrawerOpen(true),
         closeDrawer: () => setDrawerOpen(false),
+        enquiryOpen,
+        enquiryPreset,
+        openEnquiry,
+        closeEnquiry: () => setEnquiryOpen(false),
         addItem,
         updateQuantity,
         updateUnit,
