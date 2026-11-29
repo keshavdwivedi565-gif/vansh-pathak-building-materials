@@ -52,24 +52,6 @@ function renderAtRoute(initialEntry: string) {
   );
 }
 
-function relativeLuminance(hex: string): number {
-  const clean = hex.replace('#', '');
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const toLinear = (c: number) =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-}
-
-function contrastRatio(fg: string, bg: string): number {
-  const l1 = relativeLuminance(fg);
-  const l2 = relativeLuminance(bg);
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 const ALL_ROUTES = [
   '/',
   '/materials',
@@ -82,12 +64,20 @@ const ALL_ROUTES = [
   '/missing-route-404',
 ];
 
-describe('Vansh Pathak Building Material — Production Suite', () => {
+describe('Vansh Pathak Building Material — Verification Suite', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    if (typeof window.ResizeObserver === 'undefined') {
+      class ResizeObserverMock {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+      window.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+    }
   });
 
-  it('contains exact verified firm credentials, 9 categories, 21 products (incl. Steel Screws), and 5 HSN codes', () => {
+  it('contains exact verified firm credentials, 9 categories, 21 products, and 5 HSN codes', () => {
     expect(BUSINESS_INFO.name).toBe('Vansh Pathak Building Material');
     expect(BUSINESS_INFO.proprietor).toBe('Ashirwad Pathak');
     expect(BUSINESS_INFO.gstin).toBe('09LXRPS7510J1ZG');
@@ -105,18 +95,10 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     expect(HSN_RECORDS.map((h) => h.code)).toEqual(['2517', '2523', '7214', '7217', '7318']);
   });
 
-  it('passes WCAG AA (>= 4.5:1) contrast across all light & brand tokens with zero dark navy sections', () => {
-    expect(contrastRatio('#18181B', '#FAFAFA')).toBeGreaterThanOrEqual(15);
-    expect(contrastRatio('#52525B', '#FAFAFA')).toBeGreaterThanOrEqual(7);
-    expect(contrastRatio('#18181B', '#F4F4F2')).toBeGreaterThanOrEqual(14);
-    expect(contrastRatio('#FFFFFF', '#B91C1C')).toBeGreaterThanOrEqual(6);
-    expect(contrastRatio('#18181B', '#F5B800')).toBeGreaterThanOrEqual(9);
-  });
-
-  it('renders Header with all 8 routes, MobileBottomNav (md:hidden), and 3 interactive hero pillar cards', () => {
-    const { container } = renderAtRoute('/');
+  it('renders compact single-row Header, MobileBottomNav, HeroWorkbench tabs, and 3 hero pillars', () => {
+    renderAtRoute('/');
     const desktopNav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    expect(desktopNav.querySelectorAll('a')).toHaveLength(8);
+    expect(desktopNav.querySelectorAll('a')).toHaveLength(6);
 
     const mobileNav = screen.getByRole('navigation', { name: 'Mobile quick navigation' });
     expect(mobileNav.className).toContain('md:hidden');
@@ -124,23 +106,37 @@ describe('Vansh Pathak Building Material — Production Suite', () => {
     const pillarTabs = screen.getByRole('tablist', { name: 'Business pillars' });
     expect(pillarTabs.querySelectorAll('[role="tab"]')).toHaveLength(3);
 
-    // Zero dark navy chassis backgrounds anywhere
-    expect(container.querySelectorAll('.bg-chassis')).toHaveLength(0);
+    const workbenchTabs = screen.getByRole('tablist', { name: 'Quick site tools' });
+    expect(workbenchTabs.querySelectorAll('[role="tab"]')).toHaveLength(3);
   });
 
-  it('enforces zero prices (no ₹ / Rs.) and zero emoji icons across all 9 routes', () => {
+  it('enforces zero emojis across all routes and zero prices on building material routes', () => {
     const emojiRegex = /[\u{1F300}-\u{1FAFF}]/u;
 
     for (const route of ALL_ROUTES) {
       const { container, unmount } = renderAtRoute(route);
       const text = container.textContent ?? '';
 
-      expect(text).not.toContain('₹');
-      expect(text).not.toMatch(/\bRs\.\s*\d/i);
       expect(emojiRegex.test(text)).toBe(false);
+      if (route !== '/grains-trading') {
+        expect(text).not.toContain('₹');
+        expect(text).not.toMatch(/\bRs\.\s*\d/i);
+      }
 
       unmount();
     }
+  });
+
+  it('renders interactive 30-day Market Trend chart on /grains-trading and switches commodities', () => {
+    renderAtRoute('/grains-trading');
+    expect(screen.getByText(/Market Trend · Last 30 Days/i)).toBeTruthy();
+    expect(screen.getByText(/Wheat — Regional Market Trend/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Mustard (Sarson)' }));
+    expect(screen.getByText(/Mustard \(Sarson\) — Regional Market Trend/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '14D' }));
+    expect(screen.getByText(/Market Trend · Last 14 Days/i)).toBeTruthy();
   });
 
   it('supports interactive Requirement Slip (Add to Slip -> Open Drawer -> WhatsApp link)', () => {

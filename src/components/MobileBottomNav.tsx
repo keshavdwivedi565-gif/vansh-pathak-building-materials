@@ -1,22 +1,21 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Package, Calculator, ClipboardList, MessageSquare } from 'lucide-react';
+import { Home, Package, Calculator, Truck, ClipboardList } from 'lucide-react';
 import { useParchi } from '../context/ParchiContext';
 import { useLanguage } from '../context/LanguageContext';
-import { BUSINESS_INFO, buildWhatsAppUrl } from '../data/businessData';
 
 export function MobileBottomNav() {
   const { totalItemsCount, openDrawer } = useParchi();
   const { lang } = useLanguage();
 
   const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `flex flex-col items-center justify-center gap-0.5 min-h-[52px] text-[11px] transition-colors ${
-      isActive ? 'text-brand-red font-semibold' : 'text-ink-secondary hover:text-ink font-medium'
+    `flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] transition-colors ${
+      isActive ? 'text-brand-red font-semibold' : 'text-zinc-600 hover:text-ink font-medium'
     }`;
 
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-line-subtle shadow-sheet safe-bottom"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200 safe-bottom"
     >
       <div className="grid grid-cols-5 items-center px-1">
         <NavLink to="/" end className={tabClass}>
@@ -26,7 +25,7 @@ export function MobileBottomNav() {
 
         <NavLink to="/materials" className={tabClass}>
           <Package className="w-4 h-4" aria-hidden="true" />
-          <span>{lang === 'hi' ? 'मटेरियल' : 'Catalog'}</span>
+          <span>{lang === 'hi' ? 'कैटलॉग' : 'Catalog'}</span>
         </NavLink>
 
         <NavLink to="/estimator" className={tabClass}>
@@ -34,10 +33,15 @@ export function MobileBottomNav() {
           <span>{lang === 'hi' ? 'एस्टिमेटर' : 'Estimator'}</span>
         </NavLink>
 
+        <NavLink to="/transport" className={tabClass}>
+          <Truck className="w-4 h-4" aria-hidden="true" />
+          <span>{lang === 'hi' ? 'ट्रांसपोर्ट' : 'Transport'}</span>
+        </NavLink>
+
         <button
           type="button"
           onClick={openDrawer}
-          className="relative flex flex-col items-center justify-center gap-0.5 min-h-[52px] text-[11px] font-medium text-ink-secondary hover:text-ink cursor-pointer"
+          className="relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] text-[11px] font-semibold text-brand-red cursor-pointer"
         >
           <span className="relative inline-flex">
             <ClipboardList className="w-4 h-4" aria-hidden="true" />
@@ -49,18 +53,6 @@ export function MobileBottomNav() {
           </span>
           <span>{lang === 'hi' ? 'पर्ची' : 'Slip'}</span>
         </button>
-
-        <a
-          href={buildWhatsAppUrl(
-            `Namaste ${BUSINESS_INFO.proprietor} ji (${BUSINESS_INFO.name}), I would like to enquire.`
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center gap-0.5 min-h-[52px] text-[11px] font-semibold text-brand-red"
-        >
-          <MessageSquare className="w-4 h-4" aria-hidden="true" />
-          <span>WhatsApp</span>
-        </a>
       </div>
     </nav>
   );

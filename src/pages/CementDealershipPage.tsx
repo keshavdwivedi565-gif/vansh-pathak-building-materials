@@ -1,218 +1,278 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Phone, MessageSquare, ArrowRight, Plus, Check, Calculator } from 'lucide-react';
+import { Phone, MessageSquare, Plus, Check, Calculator, ArrowRight } from 'lucide-react';
 import { PRODUCTS, BUSINESS_INFO, buildWhatsAppUrl } from '../data/businessData';
 import { MEDIA_ASSETS } from '../data/mediaAssets';
 import { useLanguage } from '../context/LanguageContext';
 import { useParchi } from '../context/ParchiContext';
 
+type ApplicationFilter = 'all' | 'rcc' | 'masonry' | 'damp-heavy' | 'specialty';
+
+const APPLICATION_FILTERS: Array<{
+  id: ApplicationFilter;
+  labelEn: string;
+  labelHi: string;
+  matchIds: string[];
+}> = [
+  {
+    id: 'all',
+    labelEn: 'All 5 Cement Products',
+    labelHi: 'सभी 5 सीमेंट उत्पाद',
+    matchIds: [
+      'wonder-cement',
+      'ultratech-cement',
+      'portland-cement',
+      'slag-cement',
+      'calcium-aluminate-cement',
+    ],
+  },
+  {
+    id: 'rcc',
+    labelEn: 'Roof Slab, Columns & Beams',
+    labelHi: 'आरसीसी छत, कॉलम व बीम',
+    matchIds: ['wonder-cement', 'ultratech-cement', 'portland-cement'],
+  },
+  {
+    id: 'masonry',
+    labelEn: 'Brickwork & Plastering',
+    labelHi: 'ईंट चिनाई व प्लास्टर',
+    matchIds: ['wonder-cement', 'ultratech-cement', 'portland-cement'],
+  },
+  {
+    id: 'damp-heavy',
+    labelEn: 'Foundations & Moisture Zones',
+    labelHi: 'नींव व नमी वाले क्षेत्र',
+    matchIds: ['ultratech-cement', 'wonder-cement', 'slag-cement'],
+  },
+  {
+    id: 'specialty',
+    labelEn: 'Specialty / High-Temp Civil',
+    labelHi: 'विशेष सिविल कार्य',
+    matchIds: ['calcium-aluminate-cement', 'slag-cement'],
+  },
+];
+
 export function CementDealershipPage() {
   const { lang, t } = useLanguage();
   const { items: slipItems, addItem } = useParchi();
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const [appFilter, setAppFilter] = useState<ApplicationFilter>('all');
+  const [addedKey, setAddedKey] = useState<string | null>(null);
 
   const cementProducts = PRODUCTS.filter((p) => p.categorySlug === 'cement');
+  const activeFilter = APPLICATION_FILTERS.find((f) => f.id === appFilter) ?? APPLICATION_FILTERS[0];
+  const visibleProducts = cementProducts.filter((p) => activeFilter.matchIds.includes(p.id));
 
-  const handleAdd = (product: (typeof PRODUCTS)[number]) => {
+  const handleQuickAdd = (product: (typeof PRODUCTS)[number], bags: number) => {
     addItem({
       id: product.id,
       name: product.name,
       hsnCode: product.hsnCode,
-      unit: product.defaultUnit,
+      unit: 'Bags',
       allowedUnits: product.allowedUnits,
-      quantity: 10,
+      quantity: bags,
     });
-    setAddedId(product.id);
+    const key = `${product.id}-${bags}`;
+    setAddedKey(key);
     window.setTimeout(() => {
-      setAddedId((curr) => (curr === product.id ? null : curr));
+      setAddedKey((curr) => (curr === key ? null : curr));
     }, 1400);
   };
 
   return (
-    <div className="bg-canvas pb-16">
-      <section className="bg-surface border-b border-line-subtle py-10 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-red">
-              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {lang === 'hi'
-                  ? 'अधिकृत सीमेंट डीलरशिप • HSN 2523'
-                  : 'Authorized Cement Dealership • HSN 2523'}
-              </span>
-            </div>
+    <div className="bg-[#f4f4f2] pb-10">
+      {/* Compact Full-Bleed Cement Warehouse Hero */}
+      <section className="photo-band border-b border-zinc-800">
+        <img
+          src={MEDIA_ASSETS.cementSupply}
+          alt="Authorized Wonder Cement and UltraTech Cement stock"
+          className="photo-band-img"
+        />
+        <div className="photo-scrim-banner" aria-hidden="true" />
 
-            <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-ink leading-tight">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row lg:items-end justify-between gap-5 text-white">
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-semibold text-brand-yellow">
+              {lang === 'hi'
+                ? 'अधिकृत सीमेंट डीलरशिप · HSN 2523 · GSTIN 09LXRPS7510J1ZG'
+                : 'Authorized Cement Dealership · HSN 2523 · GSTIN 09LXRPS7510J1ZG'}
+            </p>
+            <h1 className="font-display font-bold text-2xl sm:text-4xl leading-tight">
               {lang === 'hi'
                 ? 'वंडर सीमेंट एवं अल्ट्राटेक सीमेंट के प्रमाणित डीलर'
-                : 'Authenticated Dealers of Wonder Cement & UltraTech Cement'}
+                : 'Authenticated Wonder Cement & UltraTech Cement Dealer'}
             </h1>
-
-            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-2xl">
+            <p className="text-xs sm:text-sm text-zinc-200 max-w-xl">
               {lang === 'hi'
-                ? 'वंश पाठक बिल्डिंग मटेरियल (प्रोप्राइटर: आशीर्वाद पाठक) वंडर सीमेंट और अल्ट्राटेक सीमेंट के प्रमाणित डीलर हैं, साथ ही कैल्शियम एल्युमिनेट सीमेंट, पोर्टलैंड सीमेंट एवं स्लैग सीमेंट (HSN 2523) की आपूर्ति करते हैं।'
-                : 'Vansh Pathak Building Material (Proprietor: Ashirwad Pathak) is an authenticated and trusted dealer of Wonder Cement and UltraTech Cement, also offering Calcium Aluminate Cement, Portland Cement, and Slag Cement (HSN 2523).'}
+                ? 'अपने निर्माण कार्य के अनुसार उपयुक्त सीमेंट चुनें और 1-क्लिक में 10, 25 या 50 बैग मटेरियल पर्ची में जोड़ें।'
+                : 'Select your construction application below to filter our 5 verified HSN 2523 cement items and add exact bag lots straight to your Requirement Slip.'}
             </p>
-
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link
-                to="/estimator"
-                className="h-12 px-6 rounded-xl bg-brand-red hover:bg-brand-redHover text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors"
-              >
-                <Calculator className="w-4 h-4" aria-hidden="true" />
-                <span>{lang === 'hi' ? 'सीमेंट बैग एस्टिमेटर' : 'Estimate Cement Bags'}</span>
-              </Link>
-
-              <a
-                href={`tel:+91${BUSINESS_INFO.phoneRaw}`}
-                className="h-12 px-6 rounded-xl border border-line-strong hover:bg-muted bg-surface text-ink font-semibold text-sm inline-flex items-center gap-2 transition-colors"
-              >
-                <Phone className="w-4 h-4 text-brand-red" aria-hidden="true" />
-                <span className="font-mono tabular-nums">{BUSINESS_INFO.phoneDisplay}</span>
-              </a>
-            </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl overflow-hidden border border-line-subtle aspect-[4/3] bg-muted shadow-card">
-              <img
-                src={MEDIA_ASSETS.cementSupply}
-                alt="Cement dealership stock"
-                className="w-full h-full object-cover"
-              />
-            </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              to="/estimator"
+              className="h-10 px-4 rounded-lg bg-brand-red hover:bg-brand-redHover text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Calculator className="w-4 h-4" aria-hidden="true" />
+              <span>{lang === 'hi' ? 'बैग एस्टिमेटर' : 'Bag Estimator'}</span>
+            </Link>
+            <a
+              href={`tel:+91${BUSINESS_INFO.phoneRaw}`}
+              className="h-10 px-4 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white font-mono font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums"
+            >
+              <Phone className="w-3.5 h-3.5 text-brand-yellow" aria-hidden="true" />
+              <span>{BUSINESS_INFO.phoneDisplay}</span>
+            </a>
           </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-14">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="ui-card p-6 sm:p-8 space-y-3">
-            <div className="h-1 w-12 rounded-full bg-brand-red" aria-hidden="true" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-red block">
-              {lang === 'hi' ? 'अधिकृत डीलर' : 'Authorized Dealer'}
-            </span>
-            <h2 className="font-display font-bold text-2xl text-ink">Wonder Cement</h2>
-            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+        {/* Interactive Application Advisor Filter */}
+        <div className="bg-white rounded-xl border border-zinc-200 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-sm sm:text-base text-ink">
               {lang === 'hi'
-                ? 'आवासीय, व्यावसायिक एवं स्ट्रक्चरल निर्माण कार्यों हेतु प्रमाणित वंडर सीमेंट डीलरशिप आपूर्ति।'
-                : 'Authenticated and trusted Wonder Cement dealership supply for residential, commercial, and structural construction.'}
-            </p>
+                ? 'काम के अनुसार सही सीमेंट फ़िल्टर करें'
+                : 'Filter Cement by Construction Application'}
+            </h2>
+            <span className="text-xs text-zinc-500 font-mono tabular-nums">
+              {visibleProducts.length} / {cementProducts.length} items
+            </span>
           </div>
 
-          <div className="ui-card p-6 sm:p-8 space-y-3">
-            <div className="h-1 w-12 rounded-full bg-brand-yellow" aria-hidden="true" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary block">
-              {lang === 'hi' ? 'अधिकृत डीलर' : 'Authorized Dealer'}
-            </span>
-            <h2 className="font-display font-bold text-2xl text-ink">UltraTech Cement</h2>
-            <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-              {lang === 'hi'
-                ? 'नींव, आरसीसी ढांचे एवं सिविल निर्माण कार्यों हेतु प्रमाणित अल्ट्राटेक सीमेंट डीलरशिप आपूर्ति।'
-                : 'Authenticated and trusted UltraTech Cement dealership supply for home building and civil works.'}
-            </p>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cement application filter">
+            {APPLICATION_FILTERS.map((f) => {
+              const active = appFilter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setAppFilter(f.id)}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-brand-red text-white'
+                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700'
+                  }`}
+                >
+                  {lang === 'hi' ? f.labelHi : f.labelEn}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="space-y-6">
-          <div className="space-y-1">
-            <span className="font-mono text-xs text-ink-secondary">HSN 2523</span>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl text-ink">
-              {lang === 'hi' ? 'सभी 5 सीमेंट उत्पाद' : 'Complete Cement Range (5 Products)'}
-            </h2>
-          </div>
+        {/* 5 Verified Cement Products with Instant Bag Selectors */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {visibleProducts.map((product) => {
+            const inSlip = slipItems.find((it) => it.id === product.id);
+            const isUltra = product.id === 'ultratech-cement';
+            const isWonder = product.id === 'wonder-cement';
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {cementProducts.map((product) => {
-              const inSlip = slipItems.find((it) => it.id === product.id);
-              const isAdded = addedId === product.id;
-
-              return (
-                <div
-                  key={product.id}
-                  className="ui-card ui-card-interactive p-5 sm:p-6 flex flex-col justify-between space-y-5"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono text-ink-tertiary tabular-nums">
-                        HSN {product.hsnCode}
+            return (
+              <div
+                key={product.id}
+                className="ui-card p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono text-zinc-500 tabular-nums">
+                      HSN {product.hsnCode}
+                    </span>
+                    {product.badge && (
+                      <span
+                        className={`font-semibold text-[11px] ${
+                          isUltra ? 'text-amber-800' : 'text-brand-red'
+                        }`}
+                      >
+                        {t(product.badge)}
                       </span>
-                      {product.badge && (
-                        <span className="px-2 py-0.5 rounded-md bg-brand-yellowSoft text-ink font-semibold text-[11px]">
-                          {t(product.badge)}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-display font-bold text-lg text-ink">{t(product.name)}</h3>
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                      {t(product.description)}
-                    </p>
+                    )}
                   </div>
 
-                  <div className="pt-3 border-t border-line-subtle flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(product)}
-                      className={`flex-1 h-10 px-3 rounded-lg font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                        isAdded
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-brand-red hover:bg-brand-redHover text-white'
-                      }`}
-                    >
-                      {isAdded ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{lang === 'hi' ? '+10 बैग जुड़े' : 'Added 10 Bags'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>
-                            {inSlip
-                              ? `${lang === 'hi' ? 'पर्ची में' : 'In Slip'} (${inSlip.quantity})`
-                              : lang === 'hi'
-                                ? '+10 बैग पर्ची में जोड़ें'
-                                : 'Add 10 Bags to Slip'}
-                          </span>
-                        </>
-                      )}
-                    </button>
+                  <h3 className="font-display font-bold text-lg text-ink">{t(product.name)}</h3>
+                  <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                    {t(product.description)}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 pt-3 border-t border-zinc-100">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                    <span>{lang === 'hi' ? 'तुरंत पर्ची में जोड़ें:' : 'Quick Add Bags:'}</span>
+                    {inSlip && (
+                      <span className="font-semibold text-brand-red tabular-nums">
+                        {lang === 'hi' ? 'पर्ची में:' : 'In Slip:'} {inSlip.quantity} {inSlip.unit}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {[10, 25, 50].map((bags) => {
+                      const key = `${product.id}-${bags}`;
+                      const done = addedKey === key;
+                      return (
+                        <button
+                          key={bags}
+                          type="button"
+                          onClick={() => handleQuickAdd(product, bags)}
+                          className={`flex-1 h-9 px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer tabular-nums ${
+                            done
+                              ? 'bg-emerald-700 text-white'
+                              : isUltra
+                                ? 'bg-brand-yellow hover:bg-brand-yellowDeep text-ink'
+                                : isWonder
+                                  ? 'bg-brand-red hover:bg-brand-redHover text-white'
+                                  : 'bg-zinc-900 hover:bg-zinc-800 text-white'
+                          }`}
+                        >
+                          {done ? (
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <Plus className="w-3 h-3" aria-hidden="true" />
+                          )}
+                          <span>+{bags}</span>
+                        </button>
+                      );
+                    })}
 
                     <a
                       href={buildWhatsAppUrl(
-                        `Namaste ${BUSINESS_INFO.proprietor} ji (${BUSINESS_INFO.name}), I would like to enquire about ${product.name.en}.`
+                        `Namaste ${BUSINESS_INFO.proprietor} ji (${BUSINESS_INFO.name}), I would like to enquire about ${product.name.en} (HSN ${product.hsnCode}).`
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="h-10 w-10 rounded-lg border border-line-subtle hover:bg-muted bg-surface text-ink inline-flex items-center justify-center shrink-0 transition-colors"
+                      className="h-9 w-9 rounded-lg border border-zinc-300 hover:bg-zinc-100 text-ink inline-flex items-center justify-center shrink-0"
                       aria-label={`WhatsApp enquiry for ${product.name.en}`}
                     >
                       <MessageSquare className="w-3.5 h-3.5 text-brand-red" aria-hidden="true" />
                     </a>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="ui-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="space-y-1">
-            <h3 className="font-display font-bold text-lg sm:text-xl text-ink">
+        {/* Compact Transport Link Strip */}
+        <div className="bg-white rounded-xl border border-zinc-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display font-bold text-base text-ink">
               {lang === 'hi'
-                ? 'सीमेंट के साथ ट्रांसपोर्ट सुविधा भी उपलब्ध'
-                : 'Material Transport Services Also Available'}
+                ? 'बड़ी मात्रा में सीमेंट के साथ ट्रांसपोर्ट सुविधा भी उपलब्ध'
+                : 'Coordinated Site Transport Available for Bulk Cement Orders'}
             </h3>
-            <p className="text-sm text-ink-secondary">
-              {BUSINESS_INFO.addressFull} • {BUSINESS_INFO.hoursEn}
+            <p className="text-xs text-zinc-600 mt-0.5">
+              {BUSINESS_INFO.addressFull} · {BUSINESS_INFO.hoursEn}
             </p>
           </div>
           <Link
             to="/transport"
-            className="h-11 px-5 rounded-xl border border-line-strong hover:bg-muted text-ink font-semibold text-sm inline-flex items-center gap-2 shrink-0 transition-colors"
+            className="h-9 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
           >
-            <span>{lang === 'hi' ? 'ट्रांसपोर्ट सेवाएँ देखें' : 'Transport Services'}</span>
-            <ArrowRight className="w-4 h-4 text-brand-red" aria-hidden="true" />
+            <span>{lang === 'hi' ? 'ट्रांसपोर्ट लोड प्लानर' : 'Open Transport Planner'}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-brand-yellow" aria-hidden="true" />
           </Link>
         </div>
       </section>
